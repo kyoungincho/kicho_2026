@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>막폴 2경기 헤지 계산기</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+  <main class="wrap">
+    <header class="hero">
+      <p class="brand">KICHO · HEDGE</p>
+      <h1>막폴 2경기 헤지</h1>
+      <p class="lead">
+        Tucson · Bakersfield처럼 시간차가 있는 막폴 2경기를
+        둘 다 틀리거나 하나만 맞아도 일부 회수되도록 설계합니다.
+      </p>
+    </header>
+
+    <section class="panel inputs" aria-label="입력">
+      <div class="field-row">
+        <label>
+          <span>예상 당첨금 (둘 다 적중)</span>
+          <input id="payout" type="number" min="0" step="1" value="210" />
+        </label>
+        <label>
+          <span>이미 쓴 원 티켓 금액 (선택)</span>
+          <input id="ticketCost" type="number" min="0" step="1" value="0" placeholder="손익 계산용" />
+        </label>
+      </div>
+
+      <div class="games">
+        <article class="game">
+          <h2>1경기 <small>먼저 시작</small></h2>
+          <label>
+            <span>경기명</span>
+            <input id="gameAName" type="text" value="AHL Tucson" />
+          </label>
+          <label>
+            <span>내 픽 반대배당 (헤지용)</span>
+            <input id="oddsA" type="number" min="1.01" step="0.01" value="2.10" />
+          </label>
+        </article>
+        <article class="game">
+          <h2>2경기 <small>나중 시작</small></h2>
+          <label>
+            <span>경기명</span>
+            <input id="gameBName" type="text" value="AHL Bakersfield" />
+          </label>
+          <label>
+            <span>내 픽 반대배당 (헤지용)</span>
+            <input id="oddsB" type="number" min="1.01" step="0.01" value="2.00" />
+          </label>
+        </article>
+      </div>
+
+      <fieldset class="mode">
+        <legend>목표</legend>
+        <label class="choice">
+          <input type="radio" name="mode" value="lock" checked />
+          <span>
+            <strong>완전 확정</strong>
+            앞경기 적중 후, 뒷경기 어느 쪽이든 같은 금액 확보
+          </span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="mode" value="floor" />
+          <span>
+            <strong>바닥 확보</strong>
+            뒷경기 헤지로 최소 회수금만 지키며 적중 시 더 먹음
+          </span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="mode" value="insure" />
+          <span>
+            <strong>사전 보험 + 순차 헤지</strong>
+            앞경기가 깨져도(둘 다 틀림 포함) 일부 회수
+          </span>
+        </label>
+      </fieldset>
+
+      <div id="floorControls" class="extra hidden">
+        <label>
+          <span>지키고 싶은 최소 회수금</span>
+          <input id="floorAmount" type="number" min="0" step="1" value="80" />
+        </label>
+      </div>
+
+      <div id="insureControls" class="extra hidden">
+        <label>
+          <span>앞경기 실패 시 목표 회수금</span>
+          <input id="insureAmount" type="number" min="0" step="1" value="50" />
+        </label>
+        <p class="hint">앞경기 시작 전에 반대쪽에 보험을 걸고, 적중하면 뒷경기는 일반 헤지로 이어갑니다.</p>
+      </div>
+    </section>
+
+    <section class="panel plan" aria-label="실행 계획">
+      <h2>실행 계획</h2>
+      <ol id="steps" class="steps"></ol>
+      <div class="summary" id="summary"></div>
+    </section>
+
+    <section class="panel matrix" aria-label="결과표">
+      <h2>결과별 회수</h2>
+      <p class="hint">현재 기본은 헤지 없으면 둘 다 틀릴 때 <strong>0</strong>입니다. 아래는 전략 적용 후 수치입니다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>시나리오</th>
+              <th>원 티켓</th>
+              <th>헤지/보험</th>
+              <th>총 회수</th>
+              <th>순손익*</th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+      <p class="footnote">*순손익 = 총 회수 − 원 티켓 금액 − 헤지/보험 투자. 원 티켓 금액을 0으로 두면 회수 중심으로 보면 됩니다.</p>
+    </section>
+
+    <section class="panel tips">
+      <h2>이 케이스 핵심</h2>
+      <ul>
+        <li>시간차가 있으면 <em>앞경기 결과 확인 후</em> 뒷경기만 헤지하는 게 가장 효율적입니다.</li>
+        <li>앞경기가 깨지면 원 티켓은 이미 0이라, “둘 다 틀림에도 일부 회수”는 <em>사전 보험</em>이 있어야만 가능합니다.</li>
+        <li>완전 확정 헤지 금액 = <code>예상당첨금 ÷ 반대배당</code>.</li>
+        <li>AHL은 연장/승부치기가 있으니, 시장이 승무패면 반대 결과(패·무)를 나눠 걸어야 합니다.</li>
+      </ul>
+    </section>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>
